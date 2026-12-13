@@ -41,6 +41,8 @@ export function nettoVerbrauch(daten, z, v0, v1) {
   let v = bruttoVerbrauch(daten, z.id, v0, v1);
   if (v == null) return null;
   for (const sid of z.abzugVon || []) {
+    const sz = (daten.zaehler || []).find((x) => x.id === sid);
+    if (sz?.aktivAb && v0 < d(sz.aktivAb)) continue; // Unterzähler wird erst ab diesem Datum berücksichtigt
     const sub = bruttoVerbrauch(daten, sid, v0, v1);
     if (sub == null) return null;
     v -= sub;
@@ -129,6 +131,7 @@ export function berechne(daten, zr) {
   for (const z of live(daten.zaehler)) {
     const w = res.wohnungen[z.wohnungId];
     if (!w) continue;
+    if (z.aktivAb && v0 < d(z.aktivAb)) continue;
     const v = nettoVerbrauch(daten, z, v0, v1);
     if (v == null) warnungen.push(`Zähler ${z.nr || z.id} (${w.name}): Ablesung zum Zeitraumanfang/-ende fehlt.`);
     else if ([v0, v1].some((t) => standInfo(daten.ablesungen, z.id, t)?.extrap)) warnungen.push(`Zähler ${z.nr || z.id} (${w.name}): Stand zum Zeitraumrand aus der letzten Ablesung hochgerechnet (Ablesung zum Stichtag ergänzen).`);
