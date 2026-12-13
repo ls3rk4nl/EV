@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EV</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0f4c81">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="EV">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -19,11 +20,11 @@
 <div id="status" hidden></div>
 <main id="main"></main>
 <nav id="tabs">
-  <button data-a="nav" data-v="start">🏠<span>Start</span></button>
-  <button data-a="nav" data-v="ablesen">📷<span>Ablesen</span></button>
-  <button data-a="nav" data-v="rechnungen">🧾<span>Rechnungen</span></button>
-  <button data-a="nav" data-v="abrechnung">📊<span>Abrechnung</span></button>
-  <button data-a="nav" data-v="mehr">⚙️<span>Mehr</span></button>
+  <button data-a="nav" data-v="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 3.5 20.5 11"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg><span>Start</span></button>
+  <button data-a="nav" data-v="ablesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Ablesen</span></button>
+  <button data-a="nav" data-v="rechnungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Rechnungen</span></button>
+  <button data-a="nav" data-v="abrechnung"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span>Abrechnung</span></button>
+  <button data-a="nav" data-v="mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.6"/></svg><span>Mehr</span></button>
 </nav>
 <div id="modal" hidden></div>
 <input type="file" id="fotoInput" accept="image/*" capture="environment" hidden>
