@@ -415,7 +415,7 @@ const A = {
   mietvertrag: mietvertragForm,
   csv: () => { const b = new Blob([csv(berechne(S.daten, zeitraum()))], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `abrechnung-${zeitraum().von}_${zeitraum().bis}.csv`; a.click(); },
   export: () => { const b = new Blob([JSON.stringify(S.daten, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `nebenkosten-${heute()}.json`; a.click(); },
-  import: async () => { const f = await dateiWaehlen('#importInput'); if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.wohnungen) throw new Error('Keine Nebenkosten-Datei'); if (!confirm('Bestehende lokale Daten durch Import ersetzen?')) return; S.daten = normalisiere(j); S.abr = null; await speichern(); melde('Import abgeschlossen.'); } catch (e) { melde('Import fehlgeschlagen: ' + e.message, 'fehler'); } },
+  import: async () => { const f = await dateiWaehlen('#importInput'); if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.wohnungen) throw new Error('Keine Nebenkosten-Datei'); if (!confirm('Bestehende lokale Daten durch Import ersetzen?')) return; S.daten = normalisiere(j); S.abr = null; await speichern(); await kvSet('dirty', true); melde('Import abgeschlossen und auf dem Gerät gespeichert.'); } catch (e) { melde('Import fehlgeschlagen: ' + e.message, 'fehler'); } },
   einstellungen,
   preisEdit: (el) => preisEdit(el.dataset.id),
   termine,
@@ -426,11 +426,11 @@ const A = {
   saveCfg: async () => {
     einst.set('clientId', $('#cid').value.trim()); einst.set('visionUrl', $('#vurl').value.trim()); einst.set('visionKey', $('#vkey').value); einst.set('visionOptIn', $('#vopt').checked ? '1' : '');
     const link = $('#link').value.trim();
-    if (!auth.angemeldet()) { if (link) sessionStorage.setItem('nk_pendingLink', link); if (!auth.clientId()) return melde('Bitte Client-ID eintragen.', 'fehler'); return initAndLogin(); }
+    if (!auth.angemeldet()) { if (link) localStorage.setItem('nk_pendingLink', link); if (!auth.clientId()) return melde('Bitte Client-ID eintragen.', 'fehler'); return initAndLogin(); }
     if (link) { try { const o = await sync.ordnerAusLink(auth.token, link); melde('Ordner verbunden: ' + o.name); } catch (e) { return melde(e.message, 'fehler'); } }
     schliesse(); if (sync.ordner()) A.sync();
   },
-  login: async () => { einst.set('clientId', $('#cid').value.trim()); const l = $('#link').value.trim(); if (l) sessionStorage.setItem('nk_pendingLink', l); await initAndLogin(); },
+  login: async () => { einst.set('clientId', $('#cid').value.trim()); const l = $('#link').value.trim(); if (l) localStorage.setItem('nk_pendingLink', l); await initAndLogin(); },
   logout: () => auth.logout(),
   pickShared: async () => { try { const l = await sync.sharedWithMe(auth.token); if (!l.length) return melde('Keine freigegebenen Ordner gefunden. Ordner zuerst in OneDrive zu „Eigene Dateien“ hinzufügen.', 'fehler'); const x = l.length === 1 ? l[0] : l[Number(prompt(l.map((o, i) => `${i + 1}: ${o.name}`).join('\n') + '\nNummer eingeben:')) - 1]; if (!x) return; einst.set('ordner', JSON.stringify(x)); melde('Ordner gewählt: ' + x.name); A.sync(); } catch (e) { melde(e.message, 'fehler'); } },
   sync: doSync,
@@ -463,9 +463,10 @@ document.addEventListener('click', (e) => {
   benachrichtige();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   try {
+    try { await navigator.storage?.persist?.(); } catch {}
     await auth.initAuth();
-    const pending = sessionStorage.getItem('nk_pendingLink');
-    if (auth.angemeldet() && pending) { sessionStorage.removeItem('nk_pendingLink'); try { await sync.ordnerAusLink(auth.token, pending); melde('Ordner verbunden.'); } catch (e) { melde(e.message, 'fehler'); } }
+    const pending = localStorage.getItem('nk_pendingLink');
+    if (auth.angemeldet() && pending) { localStorage.removeItem('nk_pendingLink'); try { await sync.ordnerAusLink(auth.token, pending); melde('Ordner verbunden.'); } catch (e) { melde(e.message, 'fehler'); } }
     if (auth.angemeldet() && sync.ordner()) doSync();
   } catch (e) { melde('Anmeldung: ' + e.message, 'fehler'); }
   addEventListener('online', () => auth.angemeldet() && sync.ordner() && doSync());
