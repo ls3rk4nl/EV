@@ -72,3 +72,13 @@ td.r,th.r{text-align:right}
   .karte{border:0;padding:0;margin-bottom:12px;break-inside:avoid;background:#fff}
   .seite{page-break-after:always}
 }
+
+#vertrag{position:fixed;inset:0;z-index:50;background:#fff;color:#000;overflow:auto;-webkit-overflow-scrolling:touch}
+#vertrag .vkopf{position:sticky;top:0;display:flex;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#f2f2f7;border-bottom:1px solid #ccc;z-index:1}
+#vertrag .vkopf button{flex:1;padding:10px 6px;font:600 14px sans-serif;border-radius:10px;border:0;background:#0a6cff;color:#fff}
+#vertrag .vkopf button.sek{background:#8e8e93}
+@media print{
+  body.vertragOffen>*:not(#vertrag){display:none!important}
+  #vertrag{position:static;overflow:visible}
+  #vertrag .noprint,#vertrag .vkopf{display:none!important}
+}

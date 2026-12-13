@@ -20,20 +20,15 @@ export function mietvertragHtml(o) {
   const dauer = befristet
     ? `Das Mietverhältnis beginnt am <b>${dd(o.beginn)}</b> und endet am <b>${dd(o.befristetBis)}</b> ohne Kündigung. Die Befristung ist nach § 575 BGB nur wirksam, wenn der Vermieter dem Mieter bei Vertragsschluss den Grund schriftlich mitteilt: ${f(o.befristungsgrund, 40)}.`
     : `Das Mietverhältnis beginnt am <b>${dd(o.beginn)}</b> und läuft auf unbestimmte Zeit.`;
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mietvertrag ${h(o.wohnung || '')}</title>
-<style>
-body{font:12pt/1.45 Georgia,'Times New Roman',serif;max-width:800px;margin:0 auto;padding:24px;color:#000}
-h1{text-align:center;font-size:20pt;margin:0 0 4px}.sub{text-align:center;color:#555;margin-bottom:20px}
-h2{font-size:12.5pt;margin:20px 0 4px}p{margin:4px 0;text-align:justify}
-table{border-collapse:collapse;width:100%;margin:6px 0}td{padding:3px 6px;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}
-.sig{display:flex;gap:40px;margin-top:70px}.sig div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:10.5pt}
-.hinweis{background:#fff7d6;border:1px solid #e0c040;padding:8px;margin:16px 0;font:10pt sans-serif}
-.btn{display:block;margin:0 auto 20px;padding:12px 22px;font:600 15px sans-serif;background:#0a6cff;color:#fff;border:0;border-radius:10px}
-@media print{.noprint{display:none}body{padding:0}h2{break-after:avoid}p{orphans:3;widows:3}}
-</style></head><body>
-<div class="noprint"><button class="btn" onclick="print()">Drucken / Als PDF sichern</button>
-<div class="hinweis"><b>Muster, keine Rechtsberatung.</b> Aufbau angelehnt an das unverbindliche Muster von immoverkauf24, Text umformuliert und ergänzt. Alle Angaben prüfen. Unwirksame Klauseln (etwa zu Schönheitsreparaturen, Kleinreparaturen oder Kündigungsverzicht) machen Teile des Vertrags unwirksam. Vor Verwendung bei einer Neuvermietung durch eine Fachperson (Mieterverein, Haus &amp; Grund, Anwalt) prüfen lassen. Unterstriche = noch von Hand auszufüllen.</div></div>
+  return `<style>
+.mv{font:12pt/1.45 Georgia,'Times New Roman',serif;max-width:800px;margin:0 auto;padding:16px;color:#000;background:#fff}
+.mv h1{text-align:center;font-size:20pt;margin:0 0 4px}.mv .sub{text-align:center;color:#555;margin-bottom:20px}
+.mv h2{font-size:12.5pt;margin:20px 0 4px;break-after:avoid}.mv p{margin:4px 0;text-align:justify;orphans:3;widows:3}
+.mv table{border-collapse:collapse;width:100%;margin:6px 0}.mv td{padding:3px 6px;vertical-align:top}.mv td:last-child{text-align:right;white-space:nowrap}
+.mv .sig{display:flex;gap:40px;margin-top:70px;break-inside:avoid}.mv .sig div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:10.5pt}
+.mv .hinweis{background:#fff7d6;border:1px solid #e0c040;padding:8px;margin:0 0 16px;font:10pt sans-serif}
+</style><div class="mv">
+<div class="hinweis noprint"><b>Muster, keine Rechtsberatung.</b> Aufbau angelehnt an das unverbindliche Muster von immoverkauf24, Text umformuliert und ergänzt. Alle Angaben prüfen. Unwirksame Klauseln (etwa zu Schönheitsreparaturen, Kleinreparaturen oder Kündigungsverzicht) machen Teile des Vertrags unwirksam. Vor Verwendung bei einer Neuvermietung durch eine Fachperson (Mieterverein, Haus &amp; Grund, Anwalt) prüfen lassen. Unterstriche = noch von Hand auszufüllen.</div>
 <h1>Mietvertrag für Wohnraum</h1><div class="sub">Vermieter &ndash; Mieter</div>
 <p>zwischen</p>
 <p><b>Vermieter:</b> ${f(o.vermieter)}, ${f(o.vermieterAnschrift, 30)}${o.vermieterKontakt ? ', ' + h(o.vermieterKontakt) : ''}<br>&ndash; nachfolgend &bdquo;Vermieter&ldquo; &ndash;</p>
@@ -109,5 +104,5 @@ ${garage ? `<tr><td>Stellplatz/Garage</td><td>${eur(garage)}</td></tr>` : ''}
 
 <p style="margin-top:28px">${f(o.ort, 14)}, den ${f(o.vertragsdatum ? dd(o.vertragsdatum) : '', 12)}</p>
 <div class="sig"><div>Vermieter${o.vermieter ? ': ' + h(o.vermieter) : ''}</div><div>Mieter${o.mieter ? ': ' + h(o.mieter) : ''}</div></div>
-</body></html>`;
+</div>`;
 }

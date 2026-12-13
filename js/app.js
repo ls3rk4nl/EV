@@ -128,7 +128,7 @@ const views = {
     const r = berechne(S.daten, zeitraum());
     const kein = !live(S.daten.wohnungen).length;
     return `${!auth.angemeldet() ? `<div class="warn">Lokalmodus: Daten liegen nur auf diesem Gerät. Unter Mehr → Einstellungen mit OneDrive verbinden.</div>` : ''}
-    ${kein ? `<div class="karte"><h2>Willkommen</h2><p>Noch keine Daten. Startdaten (OG/DG aus den Excel-Listen) laden oder von OneDrive synchronisieren.</p><button class="voll" data-a="startdaten">Startdaten laden</button></div>` : ''}
+    ${kein ? `<div class="karte"><h2>Willkommen</h2><p>Noch keine Daten. Datei <b>nebenkosten.json</b> importieren oder von OneDrive laden.</p><button class="voll" data-a="import">nebenkosten.json importieren</button><button class="sek voll" data-a="einstellungen">Mit OneDrive verbinden</button><button class="sek voll" data-a="startdaten">Startdaten laden (falls vorhanden)</button></div>` : ''}
     <div class="karte"><h2>Schnellzugriff</h2><div class="btnzeile"><button data-a="nav" data-v="ablesen">📷 Zähler ablesen</button><button data-a="rechnungNeu">🧾 Rechnung hinzufügen</button></div></div>
     <div class="karte"><h2>Ablesen &amp; Termine</h2>${erinnerungenHtml(false)}<button class="sek voll" data-a="termine">Alle Termine / Erinnerungen</button></div>
     <div class="karte"><h2>Abrechnung ${dd(zeitraum().von)} – ${dd(zeitraum().bis)}</h2>
@@ -368,12 +368,21 @@ function mietvertragForm() {
     const fd = new FormData(ev.target), o = {};
     for (const f of felder) o[f.k] = f.t === 'zahl' ? num(fd.get(f.k)) : fd.get(f.k);
     e.mietvertragVorlage = { vermieter: o.vermieter, vermieterAnschrift: o.vermieterAnschrift, bank: o.bank, iban: o.iban };
-    const w = window.open('', '_blank');
-    const html = mietvertragHtml(o);
-    if (w) { w.document.open(); w.document.write(html); w.document.close(); } else { window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank'); }
-    schliesse(); speichern_();
+    zeigeVertrag(mietvertragHtml(o));
+    speichern_();
   };
 }
+
+function zeigeVertrag(html) {
+  schliesse();
+  document.getElementById('vertrag')?.remove();
+  const v = document.createElement('div');
+  v.id = 'vertrag';
+  v.innerHTML = `<div class="vkopf noprint"><button data-a="vertragZurueck">‹ Bearbeiten</button><button data-a="druck">Drucken / PDF</button><button class="sek" data-a="vertragZu">Schließen</button></div><div class="vkoerper">${html}</div>`;
+  document.body.appendChild(v);
+  document.body.classList.add('vertragOffen');
+}
+function vertragZu() { document.getElementById('vertrag')?.remove(); document.body.classList.remove('vertragOffen'); }
 
 function termine() {
   const perm = typeof Notification === 'undefined' ? 'nicht verfügbar' : Notification.permission === 'granted' ? 'erlaubt' : Notification.permission === 'denied' ? 'gesperrt' : 'noch nicht erlaubt';
@@ -406,13 +415,15 @@ const A = {
   formDel: async () => { if (!confirm('Wirklich löschen?')) return; entferne(S.daten, formular.delColl, formular.delId); schliesse(); await speichern(); },
   posAdd: () => $('#posListe').insertAdjacentHTML('beforeend', posHtml()),
   posDel: (el) => el.closest('.pos').remove(),
-  startdaten: async () => { const j = await (await fetch('data/startdaten.json')).json(); S.daten = normalisiere(j); S.abr = null; await speichern(); melde('Startdaten geladen. Bitte Rechnungen/Parameter mit „vorläufig“ ersetzen.'); },
+  startdaten: async () => { let j; try { const r = await fetch('data/startdaten.json'); if (!r.ok) throw 0; j = await r.json(); } catch { melde('Keine Startdaten in dieser Version. Bitte nebenkosten.json importieren oder mit OneDrive verbinden.', 'fehler'); return A.import(); } S.daten = normalisiere(j); S.abr = null; await speichern(); melde('Startdaten geladen. Bitte Rechnungen/Parameter mit „vorläufig“ ersetzen.'); },
   wohnungEdit: (el) => wohnungEdit(el.dataset.id), zaehlerEdit: (el) => zaehlerEdit(el.dataset.id), zaehlerNeu: () => zaehlerEdit(''), zaehlerFoto,
   kostenartEdit: (el) => kostenartEdit(el.dataset.id), paramEdit: (el) => paramEdit(el.dataset.id), zahlungEdit: (el) => zahlungEdit(el.dataset.id),
   ablesung: (el) => ablesungForm(el.dataset.id), ablesungFoto: (el) => ablesungFoto(el.dataset.id),
   rechnungNeu, rechnungEdit: (el) => rechnungForm(el.dataset.id), beleg: (el) => belegAnzeigen(el.dataset.id),
   druck: () => print(),
   mietvertrag: mietvertragForm,
+  vertragZu,
+  vertragZurueck: () => { vertragZu(); mietvertragForm(); },
   csv: () => { const b = new Blob([csv(berechne(S.daten, zeitraum()))], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `abrechnung-${zeitraum().von}_${zeitraum().bis}.csv`; a.click(); },
   export: () => { const b = new Blob([JSON.stringify(S.daten, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `nebenkosten-${heute()}.json`; a.click(); },
   import: async () => { const f = await dateiWaehlen('#importInput'); if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.wohnungen) throw new Error('Keine Nebenkosten-Datei'); if (!confirm('Bestehende lokale Daten durch Import ersetzen?')) return; S.daten = normalisiere(j); S.abr = null; await speichern(); await kvSet('dirty', true); melde('Import abgeschlossen und auf dem Gerät gespeichert.'); } catch (e) { melde('Import fehlgeschlagen: ' + e.message, 'fehler'); } },

@@ -18,10 +18,16 @@ export async function ordnerAusLink(getToken, link, fetcher = graph) {
   const it = await r.json();
   const ri = it.remoteItem || it;
   const driveId = ri.parentReference?.driveId || it.parentReference?.driveId;
-  const itemId = ri.id || it.id;
+  let itemId = ri.id || it.id;
+  let name = it.name;
+  if (!ri.folder && it.folder === undefined) {
+    const pid = ri.parentReference?.id || it.parentReference?.id;
+    if (!pid) throw new Error('Der Link zeigt auf eine Datei, der Ordner ist nicht ermittelbar. Bitte den Ordner-Link verwenden.');
+    itemId = pid;
+    name = 'Ordner von ' + it.name;
+  }
   if (!driveId || !itemId) throw new Error('Ordner-Informationen unvollständig.');
-  if (it.folder === undefined && !ri.folder) throw new Error('Der Link zeigt nicht auf einen Ordner.');
-  const o = { driveId, itemId, name: it.name };
+  const o = { driveId, itemId, name };
   einst.set('ordner', JSON.stringify(o));
   return o;
 }
