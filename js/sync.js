@@ -1,5 +1,5 @@
 // Synchronisation mit OneDrive über Microsoft Graph (eine JSON-Datei + Beleg-Dateien)
-import { einst, kvGet, kvSet, ladeDaten, speichereDaten, merge, blobGet } from './store.js';
+import { einst, kvGet, kvSet, ladeDaten, speichereDaten, merge, blobGet, normalisiere } from './store.js';
 
 const G = 'https://graph.microsoft.com/v1.0';
 export const DATEI = 'nebenkosten.json';
@@ -79,8 +79,8 @@ export async function synchronisiere(getToken, { api = { ladeRemote, schreibeRem
   for (let versuch = 0; versuch < 3; versuch++) {
     const { daten: remote, etag } = await api.ladeRemote(getToken, o);
     if (remote) { const m = merge(lokal, remote); lokal = m.daten; konflikte = konflikte.concat(m.konflikte); }
-    const w = await api.schreibeRemote(getToken, o, lokal, etag);
-    if (w.konflikt) continue;
+    const gleich = remote && JSON.stringify(normalisiere(remote)) === JSON.stringify(lokal);
+    if (!gleich) { const w = await api.schreibeRemote(getToken, o, lokal, etag); if (w.konflikt) continue; }
     await speichereDaten(lokal, false);
     await kvSet('dirty', false);
     await kvSet('letzterSync', new Date().toISOString());
