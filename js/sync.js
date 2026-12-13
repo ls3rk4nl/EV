@@ -20,14 +20,16 @@ export async function ordnerAusLink(getToken, link, fetcher = graph) {
   const driveId = ri.parentReference?.driveId || it.parentReference?.driveId;
   let itemId = ri.id || it.id;
   let name = it.name;
+  let dateiId = null;
   if (!ri.folder && it.folder === undefined) {
     const pid = ri.parentReference?.id || it.parentReference?.id;
     if (!pid) throw new Error('Der Link zeigt auf eine Datei, der Ordner ist nicht ermittelbar. Bitte den Ordner-Link verwenden.');
+    dateiId = ri.id || it.id;
     itemId = pid;
     name = 'Ordner von ' + it.name;
   }
   if (!driveId || !itemId) throw new Error('Ordner-Informationen unvollständig.');
-  const o = { driveId, itemId, name };
+  const o = { driveId, itemId, name, dateiId };
   einst.set('ordner', JSON.stringify(o));
   return o;
 }
@@ -41,13 +43,14 @@ export async function sharedWithMe(getToken) {
 }
 
 const base = (o) => `/drives/${o.driveId}/items/${o.itemId}`;
+const dateiPfad = (o) => (o.dateiId ? `/drives/${o.driveId}/items/${o.dateiId}` : `${base(o)}:/${DATEI}:`);
 
 export async function ladeRemote(getToken, o) {
-  const m = await graph(getToken, `${base(o)}:/${DATEI}`);
+  const m = await graph(getToken, o.dateiId ? dateiPfad(o) : `${base(o)}:/${DATEI}`);
   if (m.status === 404) return { daten: null, etag: null };
   if (!m.ok) throw new Error('Lesefehler ' + m.status);
   const meta = await m.json();
-  const c = await graph(getToken, `${base(o)}:/${DATEI}:/content`);
+  const c = await graph(getToken, `${dateiPfad(o)}/content`);
   if (!c.ok) throw new Error('Lesefehler ' + c.status);
   return { daten: await c.json(), etag: meta.eTag };
 }
@@ -55,7 +58,7 @@ export async function ladeRemote(getToken, o) {
 export async function schreibeRemote(getToken, o, daten, etag) {
   const headers = { 'Content-Type': 'application/json' };
   if (etag) headers['If-Match'] = etag;
-  const r = await graph(getToken, `${base(o)}:/${DATEI}:/content`, { method: 'PUT', headers, body: JSON.stringify(daten) });
+  const r = await graph(getToken, `${dateiPfad(o)}/content`, { method: 'PUT', headers, body: JSON.stringify(daten) });
   if (r.status === 412) return { konflikt: true };
   if (!r.ok) throw new Error('Schreibfehler ' + r.status);
   return { etag: (await r.json()).eTag };
