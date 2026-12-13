@@ -411,7 +411,7 @@ const A = {
   formDel: async () => { if (!confirm('Wirklich löschen?')) return; entferne(S.daten, formular.delColl, formular.delId); schliesse(); await speichern(); },
   posAdd: () => $('#posListe').insertAdjacentHTML('beforeend', posHtml()),
   posDel: (el) => el.closest('.pos').remove(),
-  onedrive: async () => { if (auth.angemeldet()) { if (!sync.ordner() && window.NK_CONFIG?.standardLink) { try { await sync.ordnerAusLink(auth.token, window.NK_CONFIG.standardLink); } catch (e) { return melde(e.message, 'fehler'); } } return doSync(); } await initAndLogin(); },
+  onedrive: async () => { if (auth.angemeldet()) { if (!sync.ordner()?.dateiId && window.NK_CONFIG?.standardLink) { try { await sync.ordnerAusLink(auth.token, window.NK_CONFIG.standardLink); } catch (e) { return melde(e.message, 'fehler'); } } return doSync(); } await initAndLogin(); },
   startdaten: async () => { let j; try { const r = await fetch('data/startdaten.json'); if (!r.ok) throw 0; j = await r.json(); } catch { melde('Keine Startdaten in dieser Version. Bitte nebenkosten.json importieren oder mit OneDrive verbinden.', 'fehler'); return A.import(); } S.daten = normalisiere(j); S.abr = null; await speichern(); melde('Startdaten geladen. Bitte Rechnungen/Parameter mit „vorläufig“ ersetzen.'); },
   wohnungEdit: (el) => wohnungEdit(el.dataset.id), zaehlerEdit: (el) => zaehlerEdit(el.dataset.id), zaehlerNeu: () => zaehlerEdit(''), zaehlerFoto,
   kostenartEdit: (el) => kostenartEdit(el.dataset.id), paramEdit: (el) => paramEdit(el.dataset.id), zahlungEdit: (el) => zahlungEdit(el.dataset.id),
@@ -433,7 +433,7 @@ const A = {
   saveVorlauf: async () => { S.daten.einstellungen = { ...S.daten.einstellungen, erinnerungVorlaufTage: Number($('#vorlauf').value) || 14, updatedAt: nowIso() }; await speichern(); termine(); },
   saveCfg: async () => {
     einst.set('clientId', $('#cid').value.trim());
-    const link = $('#link').value.trim() || (!sync.ordner() ? window.NK_CONFIG?.standardLink : '') || '';
+    const link = $('#link').value.trim() || (!sync.ordner()?.dateiId ? window.NK_CONFIG?.standardLink : '') || '';
     if (!auth.angemeldet()) { if (link) localStorage.setItem('nk_pendingLink', link); if (!auth.clientId()) return melde('Bitte Client-ID eintragen.', 'fehler'); return initAndLogin(); }
     if (link) { try { const o = await sync.ordnerAusLink(auth.token, link); melde('Ordner verbunden: ' + o.name); } catch (e) { return melde(e.message, 'fehler'); } }
     schliesse(); if (sync.ordner()) A.sync();
@@ -473,7 +473,7 @@ document.addEventListener('click', (e) => {
   try {
     try { await navigator.storage?.persist?.(); } catch {}
     await auth.initAuth();
-    const pending = localStorage.getItem('nk_pendingLink') || (!sync.ordner() && window.NK_CONFIG?.standardLink) || null;
+    const pending = localStorage.getItem('nk_pendingLink') || (!sync.ordner()?.dateiId && window.NK_CONFIG?.standardLink) || null;
     if (auth.angemeldet() && pending) { localStorage.removeItem('nk_pendingLink'); try { await sync.ordnerAusLink(auth.token, pending); melde('Ordner verbunden.'); } catch (e) { melde(e.message, 'fehler'); } }
     if (auth.angemeldet() && sync.ordner()) doSync();
   } catch (e) { melde('Anmeldung: ' + e.message, 'fehler'); }

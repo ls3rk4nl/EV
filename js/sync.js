@@ -26,7 +26,7 @@ export async function ordnerAusLink(getToken, link, fetcher = graph) {
     if (!pid) throw new Error('Der Link zeigt auf eine Datei, der Ordner ist nicht ermittelbar. Bitte den Ordner-Link verwenden.');
     dateiId = ri.id || it.id;
     itemId = pid;
-    name = 'Ordner von ' + it.name;
+    name = 'Datei ' + it.name;
   }
   if (!driveId || !itemId) throw new Error('Ordner-Informationen unvollständig.');
   const o = { driveId, itemId, name, dateiId };
