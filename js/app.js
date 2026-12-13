@@ -127,9 +127,8 @@ const views = {
   start() {
     const r = berechne(S.daten, zeitraum());
     const kein = !live(S.daten.wohnungen).length;
-    return `${!auth.angemeldet() ? `<div class="warn">Lokalmodus: Daten liegen nur auf diesem Gerät. Unter Mehr → Einstellungen mit OneDrive verbinden.</div>` : ''}
-    ${kein ? `<div class="karte"><h2>Willkommen</h2><p>Melde dich mit OneDrive an – die Daten werden danach automatisch geladen und synchronisiert.</p><button class="voll" data-a="onedrive">Mit OneDrive anmelden</button><button class="sek voll" data-a="import">nebenkosten.json importieren</button></div>` : ''}
-    <div class="karte"><h2>Schnellzugriff</h2><div class="btnzeile"><button data-a="nav" data-v="ablesen">📷 Zähler ablesen</button><button data-a="rechnungNeu">🧾 Rechnung hinzufügen</button></div></div>
+    if (kein) return `<div class="karte"><h2>Willkommen</h2><p>Noch keine Daten. Importiere deine Datei <b>nebenkosten.json</b>.</p><button class="voll" data-a="import">nebenkosten.json importieren</button></div>`;
+    return `    <div class="karte"><h2>Schnellzugriff</h2><div class="btnzeile"><button data-a="nav" data-v="ablesen">📷 Zähler ablesen</button><button data-a="rechnungNeu">🧾 Rechnung hinzufügen</button></div></div>
     <div class="karte"><h2>Ablesen &amp; Termine</h2>${erinnerungenHtml(false)}<button class="sek voll" data-a="termine">Alle Termine / Erinnerungen</button></div>
     <div class="karte"><h2>Abrechnung ${dd(zeitraum().von)} – ${dd(zeitraum().bis)}</h2>
       ${Object.values(r.wohnungen).filter((w) => w.abrechnen).map((w) => `<div class="zeile"><span>${h(w.name)}</span><span class="rechts"><b>${eur(w.summe)}</b><br><span class="klein">Saldo ${eur(w.saldo)}</span></span></div>`).join('') || '<p class="klein">–</p>'}
@@ -433,7 +432,7 @@ const A = {
   saveVorlauf: async () => { S.daten.einstellungen = { ...S.daten.einstellungen, erinnerungVorlaufTage: Number($('#vorlauf').value) || 14, updatedAt: nowIso() }; await speichern(); termine(); },
   saveCfg: async () => {
     einst.set('clientId', $('#cid').value.trim());
-    const link = $('#link').value.trim() || (!sync.ordner()?.dateiId ? window.NK_CONFIG?.standardLink : '') || '';
+    const link = $('#link').value.trim() || '' || '';
     if (!auth.angemeldet()) { if (link) localStorage.setItem('nk_pendingLink', link); if (!auth.clientId()) return melde('Bitte Client-ID eintragen.', 'fehler'); return initAndLogin(); }
     if (link) { try { const o = await sync.ordnerAusLink(auth.token, link); melde('Ordner verbunden: ' + o.name); } catch (e) { return melde(e.message, 'fehler'); } }
     schliesse(); if (sync.ordner()) A.sync();
@@ -473,7 +472,7 @@ document.addEventListener('click', (e) => {
   try {
     try { await navigator.storage?.persist?.(); } catch {}
     await auth.initAuth();
-    const pending = localStorage.getItem('nk_pendingLink') || (!sync.ordner()?.dateiId && window.NK_CONFIG?.standardLink) || null;
+    const pending = localStorage.getItem('nk_pendingLink');
     if (auth.angemeldet() && pending) { localStorage.removeItem('nk_pendingLink'); try { await sync.ordnerAusLink(auth.token, pending); melde('Ordner verbunden.'); } catch (e) { melde(e.message, 'fehler'); } }
     if (auth.angemeldet() && sync.ordner()) doSync();
   } catch (e) { melde('Anmeldung: ' + e.message, 'fehler'); }
