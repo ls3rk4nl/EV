@@ -5,6 +5,7 @@ import * as sync from './sync.js';
 import { textAusDatei } from './ocr.js';
 import { erinnerungen, ics } from './erinnerungen.js';
 import { parseZaehlerFoto, parseRechnung } from './parse.js';
+import { mietvertragHtml } from './mietvertrag.js';
 
 const $ = (s) => document.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -171,6 +172,7 @@ const views = {
     <div class="karte"><h3>Parameter (Warmwasser-Berechnung)</h3>${live(S.daten.parameter).map((p) => `<div class="zeile" data-a="paramEdit" data-id="${p.id}"><span>${h(p.schluessel)} = ${h(p.wert)}<br><span class="klein">${h(p.quelle || '')}${p.vorlaeufig ? ' · vorläufig' : ''}</span></span><span>›</span></div>`).join('')}<button class="sek voll" data-a="paramEdit" data-id="">+ Parameter</button></div>
     <div class="karte"><h3>Vorauszahlungen</h3>${live(S.daten.zahlungen).map((p) => `<div class="zeile" data-a="zahlungEdit" data-id="${p.id}"><span>${h(wohnung(p.wohnungId)?.name)} · ${h(p.bez || '')}<br><span class="klein">${dd(p.von)} – ${dd(p.bis)}</span></span><b>${eur(p.betrag)}</b></div>`).join('')}<button class="sek voll" data-a="zahlungEdit" data-id="">+ Zahlung</button></div>
     <div class="karte"><h3>Termine &amp; Preisänderungen</h3>${live(S.daten.vertraege).filter((v) => v.art === 'preisaenderung').map((v) => `<div class="zeile" data-a="preisEdit" data-id="${v.id}"><span>${h(v.bez)}<br><span class="klein">ab ${dd(v.von)}</span></span><span>›</span></div>`).join('')}<button class="sek voll" data-a="preisEdit" data-id="">+ Preis-/Steueränderung</button><button class="sek voll" data-a="termine">Erinnerungen &amp; Kalender</button></div>
+    <div class="karte"><h3>Mietvertrag</h3><button class="voll" data-a="mietvertrag">Mietvertrag erstellen</button></div>
     <div class="karte"><h3>Einstellungen &amp; Daten</h3><div class="btnzeile"><button data-a="einstellungen">OneDrive / Konto</button><button class="sek" data-a="export">Export (JSON)</button><button class="sek" data-a="import">Import (JSON)</button></div><p class="klein">Version 1 · Sync: ${h(S.sync.text)}</p></div>`;
   },
 };
@@ -338,6 +340,42 @@ function preisEdit(id) {
   });
   formular.delId = v.id; formular.delColl = 'vertraege';
 }
+function mietvertragForm() {
+  const e = S.daten.einstellungen || (S.daten.einstellungen = {});
+  const v = e.mietvertragVorlage || {};
+  const ws = live(S.daten.wohnungen);
+  const vorbelegung = (id) => { const w = wohnung(id) || {}; const m = w.mietvertrag || {}; return { wohnung: w.name || '', flaeche: w.flaeche ?? '', zimmer: w.zimmer ?? '', kaltmiete: '', nebenkosten: '', kaution: m.kaution ?? '' }; };
+  const start = ws.find((w) => w.id === 'dg') || ws[0];
+  modal(`<h2>Mietvertrag erstellen</h2><p class="klein">Füllt einen Wohnraum-Mustervertrag mit den Angaben aus und öffnet eine Druckansicht (als PDF sicherbar). Keine Rechtsberatung – bitte vor Verwendung prüfen.</p><form id="form"><label>Wohnung<select name="wid" id="mvWohnung">${ws.map((w) => `<option value="${h(w.id)}" ${w.id === start?.id ? 'selected' : ''}>${h(w.name)}</option>`).join('')}</select></label><div id="mvFelder"></div>
+    <div class="btnzeile" style="margin-top:14px"><button type="submit">Vertrag anzeigen</button><button type="button" class="sek" data-a="close">Abbrechen</button></div></form>`);
+  const felder = [
+    { k: 'vermieter', l: 'Vermieter (Name)' }, { k: 'vermieterAnschrift', l: 'Anschrift Vermieter' },
+    { k: 'mieter', l: 'Mieter (Name, mehrere mit Komma)' }, { k: 'mieterAnschrift', l: 'Bisherige Anschrift Mieter' },
+    { k: 'objektAdresse', l: 'Adresse des Hauses' }, { k: 'lage', l: 'Lage (z. B. Dachgeschoss)' },
+    { k: 'wohnung', l: 'Bezeichnung der Wohnung' }, { k: 'zimmer', l: 'Zimmer' }, { k: 'flaeche', l: 'Wohnfläche m²', t: 'zahl' },
+    { k: 'zubehoer', l: 'Zubehör (Küche, Bad, Keller, Stellplatz …)' }, { k: 'schluessel_anzahl', l: 'Anzahl Schlüssel' },
+    { k: 'kaltmiete', l: 'Kaltmiete € / Monat', t: 'zahl' },
+    { k: 'nkArt', l: 'Nebenkosten', t: 'select', opt: [['vorauszahlung', 'Vorauszahlung mit jährlicher Abrechnung'], ['pauschal', 'Pauschale ohne Abrechnung']] },
+    { k: 'nebenkosten', l: 'Nebenkosten € / Monat', t: 'zahl' }, { k: 'stellplatz', l: 'Stellplatz/Garage € / Monat (optional)', t: 'zahl' },
+    { k: 'kaution', l: 'Kaution € (max. 3 Kaltmieten)', t: 'zahl' }, { k: 'beginn', l: 'Mietbeginn', t: 'date' },
+    { k: 'befristetBis', l: 'Befristet bis (leer = unbefristet)', t: 'date' }, { k: 'befristungsgrund', l: 'Befristungsgrund (nur bei Befristung)' },
+    { k: 'bank', l: 'Bank' }, { k: 'iban', l: 'IBAN' }, { k: 'haustiere', l: 'Haustiere (leer = Standardtext)' },
+    { k: 'ort', l: 'Ort' }, { k: 'vertragsdatum', l: 'Datum', t: 'date' }, { k: 'sonstiges', l: 'Besondere Vereinbarungen', t: 'area' },
+  ];
+  const fuell = () => { const id = $('#mvWohnung').value; const w = wohnung(id) || {}; const vo = vorbelegung(id); $('#mvFelder').innerHTML = felder.map((f) => feld(f, { ...v, objektAdresse: e.objektAdresse || 'Rothmühlstr. 21, 97493 Bergrheinfeld', ort: 'Bergrheinfeld', nkArt: 'vorauszahlung', schluessel_anzahl: '', ...vo }[f.k] ?? v[f.k])).join(''); };
+  fuell(); $('#mvWohnung').onchange = fuell;
+  $('#form').onsubmit = (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target), o = {};
+    for (const f of felder) o[f.k] = f.t === 'zahl' ? num(fd.get(f.k)) : fd.get(f.k);
+    e.mietvertragVorlage = { vermieter: o.vermieter, vermieterAnschrift: o.vermieterAnschrift, bank: o.bank, iban: o.iban };
+    const w = window.open('', '_blank');
+    const html = mietvertragHtml(o);
+    if (w) { w.document.open(); w.document.write(html); w.document.close(); } else { window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank'); }
+    schliesse(); speichern_();
+  };
+}
+
 function termine() {
   const perm = typeof Notification === 'undefined' ? 'nicht verfügbar' : Notification.permission === 'granted' ? 'erlaubt' : Notification.permission === 'denied' ? 'gesperrt' : 'noch nicht erlaubt';
   modal(`<h2>Ablesen &amp; Termine</h2>${erinnerungenHtml(true)}
@@ -375,6 +413,7 @@ const A = {
   ablesung: (el) => ablesungForm(el.dataset.id), ablesungFoto: (el) => ablesungFoto(el.dataset.id),
   rechnungNeu, rechnungEdit: (el) => rechnungForm(el.dataset.id), beleg: (el) => belegAnzeigen(el.dataset.id),
   druck: () => print(),
+  mietvertrag: mietvertragForm,
   csv: () => { const b = new Blob([csv(berechne(S.daten, zeitraum()))], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `abrechnung-${zeitraum().von}_${zeitraum().bis}.csv`; a.click(); },
   export: () => { const b = new Blob([JSON.stringify(S.daten, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `nebenkosten-${heute()}.json`; a.click(); },
   import: async () => { const f = await dateiWaehlen('#importInput'); if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.wohnungen) throw new Error('Keine Nebenkosten-Datei'); if (!confirm('Bestehende lokale Daten durch Import ersetzen?')) return; S.daten = normalisiere(j); S.abr = null; await speichern(); melde('Import abgeschlossen.'); } catch (e) { melde('Import fehlgeschlagen: ' + e.message, 'fehler'); } },
