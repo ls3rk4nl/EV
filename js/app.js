@@ -128,7 +128,7 @@ const views = {
     const r = berechne(S.daten, zeitraum());
     const kein = !live(S.daten.wohnungen).length;
     return `${!auth.angemeldet() ? `<div class="warn">Lokalmodus: Daten liegen nur auf diesem Gerät. Unter Mehr → Einstellungen mit OneDrive verbinden.</div>` : ''}
-    ${kein ? `<div class="karte"><h2>Willkommen</h2><p>Noch keine Daten. Datei <b>nebenkosten.json</b> importieren oder von OneDrive laden.</p><button class="voll" data-a="import">nebenkosten.json importieren</button><button class="sek voll" data-a="einstellungen">Mit OneDrive verbinden</button><button class="sek voll" data-a="startdaten">Startdaten laden (falls vorhanden)</button></div>` : ''}
+    ${kein ? `<div class="karte"><h2>Willkommen</h2><p>Melde dich mit OneDrive an – die Daten werden danach automatisch geladen und synchronisiert.</p><button class="voll" data-a="onedrive">Mit OneDrive anmelden</button><button class="sek voll" data-a="import">nebenkosten.json importieren</button></div>` : ''}
     <div class="karte"><h2>Schnellzugriff</h2><div class="btnzeile"><button data-a="nav" data-v="ablesen">📷 Zähler ablesen</button><button data-a="rechnungNeu">🧾 Rechnung hinzufügen</button></div></div>
     <div class="karte"><h2>Ablesen &amp; Termine</h2>${erinnerungenHtml(false)}<button class="sek voll" data-a="termine">Alle Termine / Erinnerungen</button></div>
     <div class="karte"><h2>Abrechnung ${dd(zeitraum().von)} – ${dd(zeitraum().bis)}</h2>
@@ -398,13 +398,9 @@ function einstellungen() {
   modal(`<h2>OneDrive / Konto</h2>
     <p class="klein">Konto: ${auth.angemeldet() ? h(auth.kontoName()) : 'nicht angemeldet'} · Ordner: ${sync.ordner() ? h(sync.ordner().name) : 'nicht eingerichtet'}</p>
     <label>Client-ID der Entra-App<input id="cid" value="${h(auth.clientId())}"></label>
-    <label>OneDrive-Ordner-Freigabelink (wird einmalig eingelöst und nicht weitergegeben)<input id="link" placeholder="https://1drv.ms/f/…" autocomplete="off"></label>
+    <label>OneDrive-Ordner-Freigabelink (wird einmalig eingelöst und nicht weitergegeben)<input id="link" placeholder="${h(window.NK_CONFIG?.standardLink ? 'Standard-Link ist hinterlegt' : 'https://1drv.ms/f/…')}" autocomplete="off"></label>
     <div class="btnzeile" style="margin-top:10px"><button data-a="saveCfg">Speichern &amp; verbinden</button>${auth.angemeldet() ? '<button class="sek" data-a="logout">Abmelden</button>' : '<button class="sek" data-a="login">Anmelden</button>'}</div>
     <button class="sek voll" data-a="pickShared">Ordner aus „Freigegeben“ wählen (Bruder)</button>
-    <h3 style="margin-top:18px">Optionale KI-Texterkennung</h3>
-    <p class="klein">Standard: Texterkennung vollständig im Gerät (keine Daten verlassen es). Nur wenn du hier einen eigenen Endpunkt + Schlüssel einträgst und zustimmst, werden Fotos dorthin gesendet.</p>
-    <label>Vision-Endpunkt (URL)<input id="vurl" value="${h(einst.get('visionUrl'))}"></label><label>API-Schlüssel<input id="vkey" type="password" value="${h(einst.get('visionKey'))}"></label>
-    <label><input type="checkbox" id="vopt" ${einst.get('visionOptIn') === '1' ? 'checked' : ''}> Ich stimme zu, dass Fotos an diesen Endpunkt gesendet werden</label>
     <button class="sek voll" data-a="close">Schließen</button>`);
 }
 
@@ -415,6 +411,7 @@ const A = {
   formDel: async () => { if (!confirm('Wirklich löschen?')) return; entferne(S.daten, formular.delColl, formular.delId); schliesse(); await speichern(); },
   posAdd: () => $('#posListe').insertAdjacentHTML('beforeend', posHtml()),
   posDel: (el) => el.closest('.pos').remove(),
+  onedrive: async () => { if (auth.angemeldet()) { if (!sync.ordner() && window.NK_CONFIG?.standardLink) { try { await sync.ordnerAusLink(auth.token, window.NK_CONFIG.standardLink); } catch (e) { return melde(e.message, 'fehler'); } } return doSync(); } await initAndLogin(); },
   startdaten: async () => { let j; try { const r = await fetch('data/startdaten.json'); if (!r.ok) throw 0; j = await r.json(); } catch { melde('Keine Startdaten in dieser Version. Bitte nebenkosten.json importieren oder mit OneDrive verbinden.', 'fehler'); return A.import(); } S.daten = normalisiere(j); S.abr = null; await speichern(); melde('Startdaten geladen. Bitte Rechnungen/Parameter mit „vorläufig“ ersetzen.'); },
   wohnungEdit: (el) => wohnungEdit(el.dataset.id), zaehlerEdit: (el) => zaehlerEdit(el.dataset.id), zaehlerNeu: () => zaehlerEdit(''), zaehlerFoto,
   kostenartEdit: (el) => kostenartEdit(el.dataset.id), paramEdit: (el) => paramEdit(el.dataset.id), zahlungEdit: (el) => zahlungEdit(el.dataset.id),
@@ -435,8 +432,8 @@ const A = {
   mailTermine: () => { const l = erinnerungsListe().filter((x) => x.status !== 'spaeter' || x.tage < 60); const t = l.map((x) => `${dd(x.datum)}: ${x.art === 'frist' ? 'Frist – ' : 'Zähler ablesen – ' + zNamen(x.zids) + ' – '}${x.grund}`).join('\n') || 'Keine anstehenden Termine.'; location.href = 'mailto:?subject=' + encodeURIComponent('Nebenkosten: anstehende Ablesungen') + '&body=' + encodeURIComponent(t); },
   saveVorlauf: async () => { S.daten.einstellungen = { ...S.daten.einstellungen, erinnerungVorlaufTage: Number($('#vorlauf').value) || 14, updatedAt: nowIso() }; await speichern(); termine(); },
   saveCfg: async () => {
-    einst.set('clientId', $('#cid').value.trim()); einst.set('visionUrl', $('#vurl').value.trim()); einst.set('visionKey', $('#vkey').value); einst.set('visionOptIn', $('#vopt').checked ? '1' : '');
-    const link = $('#link').value.trim();
+    einst.set('clientId', $('#cid').value.trim());
+    const link = $('#link').value.trim() || (!sync.ordner() ? window.NK_CONFIG?.standardLink : '') || '';
     if (!auth.angemeldet()) { if (link) localStorage.setItem('nk_pendingLink', link); if (!auth.clientId()) return melde('Bitte Client-ID eintragen.', 'fehler'); return initAndLogin(); }
     if (link) { try { const o = await sync.ordnerAusLink(auth.token, link); melde('Ordner verbunden: ' + o.name); } catch (e) { return melde(e.message, 'fehler'); } }
     schliesse(); if (sync.ordner()) A.sync();
@@ -476,7 +473,7 @@ document.addEventListener('click', (e) => {
   try {
     try { await navigator.storage?.persist?.(); } catch {}
     await auth.initAuth();
-    const pending = localStorage.getItem('nk_pendingLink');
+    const pending = localStorage.getItem('nk_pendingLink') || (!sync.ordner() && window.NK_CONFIG?.standardLink) || null;
     if (auth.angemeldet() && pending) { localStorage.removeItem('nk_pendingLink'); try { await sync.ordnerAusLink(auth.token, pending); melde('Ordner verbunden.'); } catch (e) { melde(e.message, 'fehler'); } }
     if (auth.angemeldet() && sync.ordner()) doSync();
   } catch (e) { melde('Anmeldung: ' + e.message, 'fehler'); }
