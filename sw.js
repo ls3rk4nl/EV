@@ -1,5 +1,5 @@
 // Service Worker: App-Shell offline (cache-first), OCR-Dateien bei erster Nutzung nachgeladen und gecacht
-const VERSION = 'nk-v4';
+const VERSION = 'nk-v7';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/calc.js', 'js/store.js', 'js/auth.js', 'js/sync.js', 'js/ocr.js', 'js/parse.js', 'js/erinnerungen.js', 'vendor/msal-browser.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

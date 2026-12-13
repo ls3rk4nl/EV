@@ -73,6 +73,21 @@ export function warmwasserKwh(v, tw, hu, zZahl, brennwert, faktor = 2.5) {
   return { gasM3: b, kwh: b * zZahl * brennwert };
 }
 
+// Anteil Warmwasser am Gasverbrauch laut Heizungszähler, tagesgenau über die Kalenderjahre gewichtet
+export function wwGasAnteil(heizung, v0, v1) {
+  const g = heizung && heizung.gas;
+  if (!g) return null;
+  let ww = 0, ges = 0;
+  for (const y of Object.keys(g).filter((k) => /^\d{4}$/.test(k))) {
+    const y0 = d(`${y}-01-01`), y1 = g[y].stichtag ? d(g[y].stichtag) + DAY : d(`${y}-12-31`) + DAY;
+    const o = overlapDays(v0, v1, y0, y1);
+    if (o <= 0) continue;
+    ww += (o / ((y1 - y0) / DAY)) * g[y].warmwasser;
+    ges += (o / ((y1 - y0) / DAY)) * g[y].gesamt;
+  }
+  return ges > 0 ? ww / ges : null;
+}
+
 const positionBetrag = (p) => (p.betrag != null && p.betrag !== '' ? Number(p.betrag) : p.menge != null && p.einzelpreis != null ? Number(p.menge) * Number(p.einzelpreis) : null);
 
 export function rechnungSummen(r) {
@@ -128,11 +143,20 @@ export function berechne(daten, zr) {
     }).filter((x) => x.f > 0);
     const info = { id: k.id, name: k.name, hausrechnung: !!k.hausrechnung, gesamt: null, grund: 0, preis: null, einheit: k.einheit, anteile: {}, vorlaeufig: rs.some((x) => x.r.vorlaeufig), rest: null, anteilAbrechnung: 0 };
     res.kostenarten.push(info);
-    if (!rs.length) { warnungen.push(`${k.name}: keine Rechnung für den Zeitraum erfasst.`); continue; }
+    if (!rs.length) { if (!k.optional) warnungen.push(`${k.name}: keine Rechnung für den Zeitraum erfasst.`); continue; }
     info.gesamt = rs.every((x) => x.s.gesamt != null) ? rs.reduce((s, x) => s + x.s.gesamt * x.f, 0) : null;
     info.grund = rs.reduce((s, x) => s + x.s.grund * x.f, 0);
     const preise = rs.filter((x) => x.s.preis != null);
     info.preis = preise.length ? preise.reduce((s, x) => s + x.s.preis * x.f, 0) / preise.reduce((s, x) => s + x.f, 0) : null;
+    if (k.wwAnteilAusHeizung || k.heizAnteilAusHeizung) {
+      const w0 = wwGasAnteil(daten.heizungsanlage, v0, v1);
+      const a = w0 == null ? null : k.wwAnteilAusHeizung ? w0 : 1 - w0;
+      if (a != null) {
+        if (info.gesamt != null) info.gesamt *= a;
+        info.grund *= a;
+        info.wwAnteil = a;
+      } else warnungen.push(`${k.name}: Warmwasser-Anteil (Heizungszähler) fehlt – ganze Gasrechnung wird als Warmwasser behandelt.`);
+    }
     if (info.vorlaeufig) warnungen.push(`${k.name}: enthält vorläufige Werte (aus Excel) – bitte durch echte Rechnung ersetzen.`);
 
     const ziel = W.filter((w) => !k.abrechnungFuer || k.abrechnungFuer.includes(w.id));
@@ -161,6 +185,7 @@ export function berechne(daten, zr) {
         if (vs.some((v) => v == null)) continue;
         let menge = vs.reduce((a, b) => a + b, 0), einheit = k.einheit, hinweis = '';
         if (menge < 0) menge = 0;
+        if (k.wirkungsgrad) { menge /= k.wirkungsgrad; hinweis = `${menge.toFixed(0)} kWh Gas bei Wirkungsgrad ${Math.round(k.wirkungsgrad * 100)} %`; }
         if (k.quelle === 'warmwasserEnergie') {
           const hu = parameter(daten, 'hu', v0, v1), zz = parameter(daten, 'zZahl', v0, v1), bw = parameter(daten, 'brennwert', v0, v1), fk = parameter(daten, 'wwFaktor', v0, v1) ?? 2.5;
           if ([tw, hu, zz, bw].some((x) => x == null)) { warnungen.push(`${k.name}: Parameter (Warmwassertemperatur, Hu, Z-Zahl, Brennwert) fehlen.`); continue; }

@@ -273,8 +273,8 @@ function kostenartEdit(id) {
     felder: [{ k: 'name', l: 'Name', req: true }, { k: 'quelle', l: 'Verbrauchsquelle', t: 'select', opt: [['schluessel', 'Keine Zähler – Verteilung nur nach Schlüssel'], ['zaehler', 'Nach Zählern (m³/kWh)'], ['warmwasserEnergie', 'Warmwasser-Energie aus Warmwasserzähler (Gas)']] },
       { k: 'zt', l: 'Zählertypen (kommagetrennt: strom, kaltwasser, warmwasser, waerme)' }, { k: 'einheit', l: 'Einheit' },
       { k: 'grundSchluessel', l: 'Schlüssel für Grundgebühr/Fixanteile', t: 'select', opt: SCHLUESSEL }, { k: 'restSchluessel', l: 'Schlüssel für Rest (nicht gezählte Wohnungen)', t: 'select', opt: SCHLUESSEL },
-      { k: 'hausrechnung', l: 'Rechnung betrifft das ganze Haus (Zahlung an Bruder)', t: 'check' }],
-    speichern: async (o) => { Object.assign(k, { name: o.name, quelle: o.quelle, zaehlerTypen: o.zt.split(',').map((s) => s.trim()).filter(Boolean), einheit: o.einheit, grundSchluessel: o.grundSchluessel, restSchluessel: o.restSchluessel, hausrechnung: o.hausrechnung }); upsert(S.daten, 'kostenarten', k); },
+      { k: 'hausrechnung', l: 'Rechnung betrifft das ganze Haus (Zahlung an Bruder)', t: 'check' }, { k: 'optional', l: 'Optional (keine Warnung, wenn im Zeitraum keine Rechnung vorliegt)', t: 'check' }],
+    speichern: async (o) => { Object.assign(k, { name: o.name, quelle: o.quelle, zaehlerTypen: o.zt.split(',').map((s) => s.trim()).filter(Boolean), einheit: o.einheit, grundSchluessel: o.grundSchluessel, restSchluessel: o.restSchluessel, hausrechnung: o.hausrechnung, optional: o.optional }); upsert(S.daten, 'kostenarten', k); },
     loeschen: id ? () => entferne(S.daten, 'kostenarten', k.id) : null,
   });
   formular.delId = k.id; formular.delColl = 'kostenarten';
