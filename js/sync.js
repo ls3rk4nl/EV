@@ -78,11 +78,19 @@ export async function synchronisiere(getToken, { api = { ladeRemote, schreibeRem
   let konflikte = [];
   for (let versuch = 0; versuch < 3; versuch++) {
     const { daten: remote, etag } = await api.ladeRemote(getToken, o);
-    if (remote) { const m = merge(lokal, remote); lokal = m.daten; konflikte = konflikte.concat(m.konflikte); }
+    if (remote) {
+      const ersetze = await kvGet('ersetzeRemote'), dirty = await kvGet('dirty'), hatSync = await kvGet('letzterSync');
+      if (ersetze) { /* bewusster Import: lokale Daten ersetzen OneDrive */ }
+      else if (!dirty || !hatSync) {
+        if (dirty) await kvSet('lokalSicherung', lokal);
+        lokal = normalisiere(remote);
+      } else { const m = merge(lokal, remote); lokal = m.daten; konflikte = konflikte.concat(m.konflikte); }
+    }
     const gleich = remote && JSON.stringify(normalisiere(remote)) === JSON.stringify(lokal);
     if (!gleich) { const w = await api.schreibeRemote(getToken, o, lokal, etag); if (w.konflikt) continue; }
     await speichereDaten(lokal, false);
     await kvSet('dirty', false);
+    await kvSet('ersetzeRemote', false);
     await kvSet('letzterSync', new Date().toISOString());
     const offen = [];
     for (const b of lokal.belege.filter((x) => !x.deleted && !x.hochgeladen)) {

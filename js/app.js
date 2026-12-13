@@ -423,7 +423,7 @@ const A = {
   vertragZurueck: () => { vertragZu(); mietvertragForm(); },
   csv: () => { const b = new Blob([csv(berechne(S.daten, zeitraum()))], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `abrechnung-${zeitraum().von}_${zeitraum().bis}.csv`; a.click(); },
   export: () => { const b = new Blob([JSON.stringify(S.daten, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `nebenkosten-${heute()}.json`; a.click(); },
-  import: async () => { const f = await dateiWaehlen('#importInput'); if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.wohnungen) throw new Error('Keine Nebenkosten-Datei'); if (!confirm('Bestehende lokale Daten durch Import ersetzen?')) return; S.daten = normalisiere(j); S.abr = null; await speichern(); await kvSet('dirty', true); melde('Import abgeschlossen und auf dem Gerät gespeichert.'); } catch (e) { melde('Import fehlgeschlagen: ' + e.message, 'fehler'); } },
+  import: async () => { const f = await dateiWaehlen('#importInput'); if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.wohnungen) throw new Error('Keine Nebenkosten-Datei'); if (!confirm('Bestehende lokale Daten durch Import ersetzen?')) return; S.daten = normalisiere(j); S.abr = null; await speichern(); await kvSet('dirty', true); await kvSet('ersetzeRemote', true); melde('Import abgeschlossen und auf dem Gerät gespeichert.'); } catch (e) { melde('Import fehlgeschlagen: ' + e.message, 'fehler'); } },
   einstellungen,
   preisEdit: (el) => preisEdit(el.dataset.id),
   termine,
