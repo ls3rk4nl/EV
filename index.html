@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EV">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="kopf"><h1 id="titel">EV</h1><button id="syncBtn" class="icon" data-a="sync" aria-label="Synchronisieren">⟳</button></header>
+<div id="status" hidden></div>
+<main id="main"></main>
+<nav id="tabs">
+  <button data-a="nav" data-v="start">🏠<span>Start</span></button>
+  <button data-a="nav" data-v="ablesen">📷<span>Ablesen</span></button>
+  <button data-a="nav" data-v="rechnungen">🧾<span>Rechnungen</span></button>
+  <button data-a="nav" data-v="abrechnung">📊<span>Abrechnung</span></button>
+  <button data-a="nav" data-v="mehr">⚙️<span>Mehr</span></button>
+</nav>
+<div id="modal" hidden></div>
+<input type="file" id="fotoInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="dateiInput" accept="image/*,application/pdf" hidden>
+<input type="file" id="importInput" accept="application/json,.json" hidden>
+<script src="config.js"></script>
+<script src="vendor/msal-browser.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
